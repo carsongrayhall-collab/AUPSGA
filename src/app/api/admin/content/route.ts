@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/lib/adminAuth";
 import { getSiteConfig, saveSiteConfig } from "@/lib/siteConfig";
+import { parseNavigation } from "@/components/navigation";
 import { homeLinks, profileDefaults } from "@/lib/pageContent";
 
 function isValidHref(value: string) {
@@ -16,7 +17,13 @@ export async function POST(request: NextRequest) {
   const data = await request.formData();
   const section = String(data.get("section") ?? "");
   const config = await getSiteConfig();
-  if (section === "home-item") {
+  if (section === "navigation") {
+    let input: unknown;
+    try { input = JSON.parse(String(data.get("navigation") ?? "")); } catch { return new Response("Invalid navigation JSON.", { status: 400 }); }
+    const navigation = parseNavigation(input);
+    if (!navigation) return new Response("Invalid navigation labels or links.", { status: 400 });
+    config.navigation = navigation;
+  } else if (section === "home-item") {
     const id = String(data.get("id") ?? "");
     const mainText = String(data.get("name") ?? "").trim();
     const subtext = String(data.get("title") ?? "").trim();

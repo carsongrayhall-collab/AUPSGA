@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { navItems, type DropdownItem } from "@/components/navigation";
+import { type NavItem, type DropdownItem } from "@/components/navigation";
 
 function DropdownLink({ item }: { item: DropdownItem }) {
   const className = "block whitespace-nowrap py-1.5 outline-none transition hover:text-black focus-visible:text-black focus-visible:underline";
@@ -42,14 +42,12 @@ function MobileDropdownLink({ item }: { item: DropdownItem }) {
   );
 }
 
-export function Header() {
+export function Header({ navigation: navItems }: { navigation: NavItem[] }) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isActiveItem = (item: (typeof navItems)[number]) => {
-    if (item.href) {
-      return item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-    }
+    if (item.href && (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href))) return true;
 
     return item.items?.some((dropdownItem) => pathname.startsWith(dropdownItem.href)) ?? false;
   };
@@ -87,13 +85,13 @@ export function Header() {
         </button>
 
         <nav aria-label="Primary navigation" className="ml-auto hidden lg:w-[47.921875rem] lg:block">
-          <ul className="flex items-center gap-6 xl:gap-8">
-            {navItems.map((item) => {
+          <ul className="flex flex-wrap items-center gap-2 xl:gap-4">
+            {navItems.map((item, index) => {
               const isActive = isActiveItem(item);
 
               return (
-              <li key={item.label} className="group relative">
-                {item.href ? (
+              <li key={index} className="group relative">
+                {item.href && !item.items?.length ? (
                   <Link
                     href={item.href}
                     className={[
@@ -121,8 +119,9 @@ export function Header() {
                     </button>
                     <div className="pointer-events-none absolute left-0 top-full min-w-max pt-2 opacity-0 transition duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
                       <ul className="bg-white/85 px-3 py-2 text-[1rem] font-light uppercase leading-[1.2] text-sga-red shadow-[0_8px_20px_rgba(0,0,0,0.14)] backdrop-blur-sm">
-                        {item.items?.map((dropdownItem) => (
-                          <li key={dropdownItem.href}>
+                        {item.href && <li><DropdownLink item={{ label: item.label, href: item.href }} /></li>}
+                        {item.items?.map((dropdownItem, childIndex) => (
+                          <li key={childIndex}>
                             <DropdownLink item={dropdownItem} />
                           </li>
                         ))}
@@ -146,12 +145,12 @@ export function Header() {
         }}
       >
         <ul className="flex flex-wrap gap-2 text-[0.72rem] font-semibold uppercase">
-          {navItems.map((item) => {
+          {navItems.map((item, index) => {
             const isActive = isActiveItem(item);
 
             return (
-            <li key={item.label} className="shrink-0">
-              {item.href ? (
+            <li key={index} className="shrink-0">
+              {item.href && !item.items?.length ? (
                 <Link
                   href={item.href}
                   className={isActive ? "rounded-[3px] bg-white px-3 py-1.5 text-sga-red" : "block px-2 py-1.5 text-white"}
@@ -164,8 +163,9 @@ export function Header() {
                     {item.label}
                   </summary>
                   <ul className="mt-1 min-w-max bg-white/90 px-3 py-2 font-light text-sga-red shadow-[0_8px_20px_rgba(0,0,0,0.14)]">
-                    {item.items?.map((dropdownItem) => (
-                      <li key={dropdownItem.href}>
+                    {item.href && <li><MobileDropdownLink item={{ label: item.label, href: item.href }} /></li>}
+                    {item.items?.map((dropdownItem, childIndex) => (
+                      <li key={childIndex}>
                         <MobileDropdownLink item={dropdownItem} />
                       </li>
                     ))}

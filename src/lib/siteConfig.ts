@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { navItems, parseNavigation, type NavItem } from "@/components/navigation";
 import { profileDefaults } from "@/lib/pageContent";
 import { slugifyKey } from "@/lib/keys";
 
@@ -42,6 +43,7 @@ export type WorkbookConfig = {
 };
 
 export type SiteConfig = {
+  navigation: NavItem[];
   media: Record<string, MediaConfig>;
   homeLinks: Record<string, string>;
   homeContent: Record<string, { mainText: string; subtext: string }>;
@@ -55,6 +57,7 @@ const BLOB_CONFIG_PATH = "config/site-config.json";
 const localConfigPath = path.join(process.cwd(), ".data", "site-config.json");
 
 export const defaultConfig: SiteConfig = {
+  navigation: navItems,
   media: {},
   homeLinks: {},
   homeContent: {},
@@ -128,6 +131,7 @@ function normalizeConfig(config: Partial<SiteConfig> | null | undefined): SiteCo
     if (!media[key] && media[slugifyKey(label)]) media[key] = media[slugifyKey(label)];
   }
   return {
+    navigation: parseNavigation(config?.navigation) ?? navItems,
     homeLinks: config?.homeLinks ?? {},
     homeContent: config?.homeContent ?? {},
     profiles: config?.profiles ?? {},

@@ -54,3 +54,30 @@ export const navItems: NavItem[] = [
     ],
   },
 ];
+
+function validLink(value: unknown): value is string {
+  if (typeof value !== "string" || !value || value.length > 2048 || /[\s\\\u0000-\u001f]/.test(value)) return false;
+  if (/^\/(?!\/)/.test(value)) return true;
+  try { return ["https:", "http:", "mailto:", "tel:"].includes(new URL(value).protocol); } catch { return false; }
+}
+
+export function parseNavigation(value: unknown): NavItem[] | null {
+  if (!Array.isArray(value) || value.length > 20) return null;
+  const result: NavItem[] = [];
+  const label = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0 && v.length <= 120;
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object" || !label(raw.label)) return null;
+    const items: DropdownItem[] = [];
+    if (raw.items !== undefined) {
+      if (!Array.isArray(raw.items) || raw.items.length > 40) return null;
+      for (const child of raw.items) {
+        if (!child || !label(child.label) || !validLink(child.href)) return null;
+        items.push({ label: child.label.trim(), href: child.href, external: /^https?:/i.test(child.href) });
+      }
+    }
+    if (raw.href !== undefined && raw.href !== "" && !validLink(raw.href)) return null;
+    if (!raw.href && !items.length) return null;
+    result.push({ label: raw.label.trim(), ...(raw.href ? { href: raw.href } : {}), ...(items.length ? { items } : {}) });
+  }
+  return result;
+}
